@@ -77,24 +77,30 @@ async def generate_elevenlabs_audio(text: str, api_key: str, voice_id: str, voic
         else:
             raise ValueError(f"Error from ElevenLabs API (status {response.status_code}): {response.text}")
 
-async def upload_to_file_io(file_path: str) -> str:
+
+async def upload_to_tmpfiles(file_path: str) -> str:
     """
-    Uploads a file to file.io and returns the download link.
+    Uploads a file to tmpfiles.org and returns the download link.
     """
     try:
         async with httpx.AsyncClient() as client:
             with open(file_path, "rb") as file:
                 response = await client.post(
-                    "https://file.io/", files={"file": file}
+                    "https://tmpfiles.org/api/v1/upload",
+                    files={"file": file}
                 )
-                if response.status_code == 200:
-                    data = response.json()
-                    return data.get("link", "No link provided")
+
+            if response.status_code == 200:
+                data = response.json()
+                if "data" in data and "url" in data["data"]:
+                    return data["data"]["url"]
                 else:
-                    raise ValueError(f"File.io API error: {response.text}")
+                    raise ValueError("Unexpected response format: missing URL in response.")
+            else:
+                raise ValueError(f"tmpfiles.org API error: {response.status_code} - {response.text}")
     except Exception as e:
-        raise ValueError(f"Failed to upload file to file.io: {e}")
-        
+        raise ValueError(f"Failed to upload file to tmpfiles.org: {e}")
+
 
 # Command Handlers
 @router.message(Command("start"))
@@ -300,7 +306,7 @@ async def generate_voice_command(message: Message):
             raise FileNotFoundError(f"Audio file not found at {audio_path}")
 
         # Upload the file to file.io and get the link
-        file_io_link = await upload_to_file_io(audio_path)
+        file_io_link = await upload_to_tmpfiles(audio_path)
 
         # Log the activity
         await log_user_activity(
@@ -320,7 +326,7 @@ async def generate_voice_command(message: Message):
         # Edit the progress message and send the audio
         await progress_message.edit_text(
             f"<b>Voice generated successfully!</b>\n\n"
-            f"<b>File.io Link:</b> <a href='{file_io_link}'>{file_io_link}</a>",
+            f"<b>Link:</b> <a href='{file_io_link}'>{file_io_link}</a>",
             parse_mode="HTML",
         )
         audio_file = FSInputFile(audio_path)
