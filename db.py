@@ -1,27 +1,27 @@
+import os
+from dotenv import load_dotenv
 import motor.motor_asyncio
 
-# MongoDB connection
-client = motor.motor_asyncio.AsyncIOMotorClient("mongodb+srv://itxcriminal:qureshihashmI1@cluster0.jyqy9.mongodb.net/?retryWrites=true&w=majority&appName=Cluster0")
-db = client["voice_bot"]
-users_collection = db["users"]
+load_dotenv()
 
-# Function to get user config
-async def get_user_config(user_id):
-    user = await users_collection.find_one({"user_id": user_id})
-    return user if user else None
+MONGO_URI = os.getenv("MONGO_URI")
+MONGO_DB_NAME = os.getenv("MONGO_DB_NAME", "voice_bot")
 
-# Function to update user config
-async def update_user_config(user_id, config_data):
-    await users_collection.update_one(
+client = motor.motor_asyncio.AsyncIOMotorClient(MONGO_URI)
+db = client[MONGO_DB_NAME]
+
+
+async def get_user_config(user_id: int):
+    return await db.user_configs.find_one({"user_id": user_id})
+
+
+async def update_user_config(user_id: int, updates: dict):
+    await db.user_configs.update_one(
         {"user_id": user_id},
-        {"$set": config_data},
+        {"$set": updates},
         upsert=True
     )
 
-# Function to clear user config
-async def clear_user_config(user_id):
-    await users_collection.update_one(
-        {"user_id": user_id},
-        {"$set": {"api_key": None, "voice_id": None, "voice_settings": {}}},
-        upsert=True
-    )
+
+async def clear_user_config(user_id: int):
+    await db.user_configs.delete_one({"user_id": user_id})
