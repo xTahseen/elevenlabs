@@ -11,10 +11,14 @@ from datetime import datetime
 from db import get_user_config, update_user_config, clear_user_config
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 from aiogram import types
+from dotenv import load_dotenv
 
-BOT_TOKEN = "7589203817:AAGdlfOhEhw7sZMu78dRB_ekMTE6kk-RQAc"
+load_dotenv()
+
+BOT_TOKEN = os.getenv("BOT_TOKEN")
 if not BOT_TOKEN:
     raise ValueError("Bot token is missing")
+
 
 bot = Bot(token=BOT_TOKEN)
 storage = MemoryStorage()  # Temporary FSM storage
